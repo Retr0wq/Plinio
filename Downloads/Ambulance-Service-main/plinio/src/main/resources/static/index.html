@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLINIO — Sistema de Monitoramento Hospitalar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon"><i class="fa-solid fa-truck-medical"></i></div>
+      <div>
+        <div class="logo-name">PLINIO</div>
+        <div class="logo-version">v1.0 · Sistema Ativo</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="chamados">
+        <i class="fa-solid fa-circle-plus"></i>
+        <span>Novo Chamado</span>
+      </a>
+      <a href="#" class="nav-item" data-page="lotacao">
+        <i class="fa-solid fa-hospital"></i>
+        <span>Lotação</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-dot"></div>
+      <span>Sistema Online</span>
+    </div>
+  </aside>
+
+  <!-- MOBILE TOPBAR -->
+  <header class="mobile-header">
+    <button class="menu-toggle" id="menuToggle"><i class="fa-solid fa-bars"></i></button>
+    <span class="mobile-title">PLINIO</span>
+    <div class="status-dot small"></div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="mainContent">
+
+    <!-- ======================== DASHBOARD PAGE ======================== -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">Procura de Leitos e Intervenções Necessárias com Inteligência Operacional</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-ghost" onclick="updateStats()"><i class="fa-solid fa-rotate"></i> Atualizar</button>
+          <button class="btn btn-primary" onclick="navigateTo('chamados')"><i class="fa-solid fa-circle-plus"></i> Novo Chamado</button>
+        </div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue"><i class="fa-solid fa-hospital"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-hospitais">6</div>
+            <div class="stat-label">Hospitais Monitorados</div>
+          </div>
+          <div class="stat-trend up"><i class="fa-solid fa-arrow-up"></i> 100%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><i class="fa-solid fa-shield-halved"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-upas">2</div>
+            <div class="stat-label">UPAs Monitoradas</div>
+          </div>
+          <div class="stat-trend up"><i class="fa-solid fa-arrow-up"></i> Online</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow"><i class="fa-solid fa-siren-on"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-chamados">3</div>
+            <div class="stat-label">Chamados Ativos</div>
+          </div>
+          <div class="stat-trend pulse"><span class="live-dot"></span> Ao Vivo</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon teal"><i class="fa-solid fa-bed-pulse"></i></div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-leitos">247</div>
+            <div class="stat-label">Leitos Disponíveis</div>
+          </div>
+          <div class="stat-trend up"><i class="fa-solid fa-arrow-up"></i> +12 hoje</div>
+        </div>
+      </div>
+
+      <!-- MAP + QUICK ACTIONS -->
+      <div class="two-col-grid">
+        <div class="card map-card">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-map-location-dot"></i> Mapa em Tempo Real</h2>
+            <span class="badge green">Ao Vivo</span>
+          </div>
+          <div id="map-dashboard" class="map-container"></div>
+        </div>
+
+        <div class="side-panel">
+          <div class="card quick-actions-card">
+            <div class="card-header"><h2><i class="fa-solid fa-bolt"></i> Ações Rápidas</h2></div>
+            <div class="quick-actions">
+              <button class="quick-btn primary" onclick="navigateTo('chamados')">
+                <i class="fa-solid fa-circle-plus"></i>
+                <span>Novo Chamado</span>
+                <i class="fa-solid fa-chevron-right arrow"></i>
+              </button>
+              <button class="quick-btn green" onclick="navigateTo('lotacao')">
+                <i class="fa-solid fa-hospital"></i>
+                <span>Ver Lotação</span>
+                <i class="fa-solid fa-chevron-right arrow"></i>
+              </button>
+              <button class="quick-btn yellow" onclick="runTests()">
+                <i class="fa-solid fa-flask"></i>
+                <span>Executar Testes</span>
+                <i class="fa-solid fa-chevron-right arrow"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="card occupancy-mini-card">
+            <div class="card-header"><h2><i class="fa-solid fa-chart-pie"></i> Ocupação Geral</h2></div>
+            <canvas id="occupancyChart" height="160"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIXED TESTS TABLE -->
+      <div class="card tests-card">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-flask-vial"></i> Testes do Sistema (Algoritmo de Grafos)</h2>
+          <button class="btn btn-ghost btn-sm" onclick="runTests()"><i class="fa-solid fa-play"></i> Executar</button>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table" id="testsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Bairro de Origem</th>
+                <th>Hospital Encontrado</th>
+                <th>Distância</th>
+                <th>Leitos Livres</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="testsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== CHAMADOS PAGE ======================== -->
+    <div class="page" id="page-chamados">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Novo Chamado</h1>
+          <p class="page-subtitle">Preencha os dados para encontrar o hospital mais adequado</p>
+        </div>
+      </div>
+
+      <div class="chamados-layout">
+        <!-- FORM -->
+        <div class="card form-card">
+          <div class="form-progress">
+            <div class="progress-step active" data-step="1">
+              <div class="step-num">1</div><span>Paciente</span>
+            </div>
+            <div class="progress-line"></div>
+            <div class="progress-step" data-step="2">
+              <div class="step-num">2</div><span>Ocorrência</span>
+            </div>
+            <div class="progress-line"></div>
+            <div class="progress-step" data-step="3">
+              <div class="step-num">3</div><span>Resultado</span>
+            </div>
+          </div>
+
+          <div class="form-section" id="form-step-1">
+            <h3 class="form-section-title">Dados do Paciente</h3>
+            <div class="form-group">
+              <label class="form-label"><i class="fa-solid fa-user"></i> Nome do Paciente</label>
+              <input type="text" id="patientName" class="form-input" placeholder="Nome completo do paciente" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fa-solid fa-map-pin"></i> Bairro da Ocorrência</label>
+              <select id="neighborhood" class="form-select">
+                <option value="">Selecione o bairro...</option>
+                <option>Pinheiros</option>
+                <option>Vila Madalena</option>
+                <option>Butantã</option>
+                <option>Lapa</option>
+                <option>Perdizes</option>
+                <option>Barra Funda</option>
+                <option>Jaguaré</option>
+                <option>Vila Sônia</option>
+                <option>Morumbi</option>
+                <option>Rio Pequeno</option>
+                <option>Pompéia</option>
+                <option>Jardim Paulista</option>
+                <option>Itaim Bibi</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-section" id="form-step-2">
+            <h3 class="form-section-title">Dados da Ocorrência</h3>
+            <div class="form-group">
+              <label class="form-label"><i class="fa-solid fa-triangle-exclamation"></i> Gravidade</label>
+              <div class="severity-selector" id="severitySelector">
+                <button class="severity-btn green" data-value="baixa" onclick="selectSeverity(this)">
+                  <i class="fa-solid fa-circle"></i> Baixa
+                </button>
+                <button class="severity-btn yellow" data-value="media" onclick="selectSeverity(this)">
+                  <i class="fa-solid fa-circle"></i> Média
+                </button>
+                <button class="severity-btn orange" data-value="alta" onclick="selectSeverity(this)">
+                  <i class="fa-solid fa-circle"></i> Alta
+                </button>
+                <button class="severity-btn red" data-value="critica" onclick="selectSeverity(this)">
+                  <i class="fa-solid fa-circle"></i> Crítica
+                </button>
+              </div>
+              <input type="hidden" id="severity" value="" />
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fa-solid fa-stethoscope"></i> Tipo de Ocorrência</label>
+              <select id="occurrenceType" class="form-select">
+                <option value="">Selecione o tipo...</option>
+                <option>Trauma / Acidente</option>
+                <option>Cardíaco / AVC</option>
+                <option>Respiratório</option>
+                <option>Neurológico</option>
+                <option>Obstétrico</option>
+                <option>Pediátrico</option>
+                <option>Psiquiátrico</option>
+                <option>Outros</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label"><i class="fa-solid fa-note-sticky"></i> Observações</label>
+              <textarea id="observations" class="form-textarea" rows="3" placeholder="Informações adicionais sobre o caso..."></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-ghost" onclick="clearForm()"><i class="fa-solid fa-rotate-left"></i> Limpar</button>
+            <button class="btn btn-primary btn-lg" onclick="searchHospital()">
+              <i class="fa-solid fa-magnifying-glass-location"></i>
+              Buscar Melhor Hospital
+            </button>
+          </div>
+        </div>
+
+        <!-- RESULT + MAP -->
+        <div class="result-panel">
+          <div id="resultCard" class="card result-card hidden">
+            <div class="result-header">
+              <div class="result-icon"><i class="fa-solid fa-circle-check"></i></div>
+              <div>
+                <div class="result-label">Hospital Recomendado</div>
+                <div class="result-hospital-name" id="resultHospitalName">—</div>
+              </div>
+            </div>
+            <div class="result-details">
+              <div class="detail-item">
+                <i class="fa-solid fa-map-pin"></i>
+                <span id="resultBairro">—</span>
+              </div>
+              <div class="detail-item">
+                <i class="fa-solid fa-route"></i>
+                <span id="resultDistancia">—</span>
+              </div>
+              <div class="detail-item">
+                <i class="fa-solid fa-bed-pulse"></i>
+                <span id="resultLeitos">—</span>
+              </div>
+            </div>
+            <div class="occupancy-bar-section">
+              <div class="occ-label">
+                <span>Ocupação</span>
+                <span id="resultOccupancyPct">—</span>
+              </div>
+              <div class="occ-bar">
+                <div class="occ-fill" id="resultOccupancyBar" style="width:0%"></div>
+              </div>
+            </div>
+            <button class="btn btn-maps" onclick="openGoogleMaps()">
+              <i class="fa-solid fa-diamond-turn-right"></i>
+              Abrir Rota no Google Maps
+            </button>
+          </div>
+
+          <div id="loadingCard" class="card loading-card hidden">
+            <div class="loading-animation">
+              <div class="pulse-ring"></div>
+              <i class="fa-solid fa-truck-medical loading-icon"></i>
+            </div>
+            <p class="loading-text">Executando algoritmo de grafos...</p>
+            <p class="loading-sub">Calculando rota por bairros adjacentes</p>
+          </div>
+
+          <div class="card map-card">
+            <div class="card-header">
+              <h2><i class="fa-solid fa-map-location-dot"></i> Mapa da Rota</h2>
+            </div>
+            <div id="map-chamados" class="map-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================== LOTACAO PAGE ======================== -->
+    <div class="page" id="page-lotacao">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Lotação Hospitalar</h1>
+          <p class="page-subtitle">Monitoramento em tempo real da ocupação dos hospitais e UPAs</p>
+        </div>
+        <div class="header-actions">
+          <div class="search-box">
+            <i class="fa-solid fa-search"></i>
+            <input type="text" id="hospitalSearch" placeholder="Buscar hospital..." oninput="filterHospitals()" />
+          </div>
+          <select class="form-select sm" id="bairroFilter" onchange="filterHospitals()">
+            <option value="">Todos os bairros</option>
+            <option>Pinheiros</option>
+            <option>Vila Madalena</option>
+            <option>Butantã</option>
+            <option>Lapa</option>
+            <option>Perdizes</option>
+            <option>Barra Funda</option>
+            <option>Jaguaré</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="lotacao-summary">
+        <div class="summary-pill green"><i class="fa-solid fa-circle"></i> <span id="countLivre">0</span> Livres</div>
+        <div class="summary-pill yellow"><i class="fa-solid fa-circle"></i> <span id="countAtencao">0</span> Atenção</div>
+        <div class="summary-pill red"><i class="fa-solid fa-circle"></i> <span id="countLotado">0</span> Lotados</div>
+        <div class="realtime-badge"><span class="live-dot"></span> Atualização automática em <span id="countdown">30</span>s</div>
+      </div>
+
+      <div class="hospital-grid" id="hospitalGrid"></div>
+    </div>
+
+  </main>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- OVERLAY for mobile sidebar -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
